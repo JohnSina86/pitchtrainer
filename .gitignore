@@ -1,5 +1,5 @@
-﻿node_modules/
+.venv/
 dist/
-data/
+release/
+node_modules/
 *.log
-.DS_Store
