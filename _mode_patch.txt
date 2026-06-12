@@ -1,0 +1,22 @@
+﻿// Mode buttons — show/hide target section based on mode
+const targetSection = document.getElementById('targetSection');
+
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    const mode = btn.dataset.mode;
+    if (mode === 'free') {
+      // Hide target note section and clear any active target
+      targetSection.style.display = 'none';
+      graph.clearTarget();
+      targetDisplay.textContent   = '—';
+      targetDisplay.className     = 'target-note-display';
+      targetHzDisplay.textContent = 'No target set';
+    } else {
+      // Show target note section for all other modes
+      targetSection.style.display = 'block';
+    }
+  });
+});

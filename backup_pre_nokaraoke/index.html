@@ -1,0 +1,702 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; media-src 'self' blob:; img-src 'self' blob: data:; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>PitchTrainer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:           #0f0e0d;
+      --surface:      #171614;
+      --surface-2:    #1e1c1a;
+      --surface-3:    #252320;
+      --border:       rgba(255,255,255,0.07);
+      --border-soft:  rgba(255,255,255,0.04);
+      --text:         #e8e6e3;
+      --text-muted:   #7a7774;
+      --text-faint:   #3d3b38;
+      --accent:       #2dd4bf;
+      --accent-dim:   rgba(45,212,191,0.12);
+      --accent-glow:  rgba(45,212,191,0.25);
+      --perfect:      #4ade80;
+      --good:         #facc15;
+      --ok:           #fb923c;
+      --miss:         #f472b6;
+      --radius:       12px;
+      --radius-sm:    8px;
+      --radius-lg:    18px;
+      --font-body:    'Inter', system-ui, sans-serif;
+      --font-mono:    'JetBrains Mono', monospace;
+      --transition:   160ms cubic-bezier(0.16,1,0.3,1);
+    }
+    html, body { height: 100vh; overflow: hidden; font-family: var(--font-body); background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; user-select: none; }
+
+    /* Title bar */
+    .titlebar { display: flex; align-items: center; height: 40px; padding: 0 16px; background: var(--bg); border-bottom: 1px solid var(--border-soft); -webkit-app-region: drag; flex-shrink: 0; }
+    .titlebar-logo { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--text); }
+    .titlebar-logo svg { color: var(--accent); }
+    .titlebar-spacer { flex: 1; }
+    .titlebar-controls { display: flex; gap: 8px; -webkit-app-region: no-drag; }
+    .titlebar-btn { width: 28px; height: 28px; border-radius: 6px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background var(--transition), color var(--transition); font-size: 14px; }
+    .titlebar-btn:hover { background: var(--surface-2); color: var(--text); }
+    .titlebar-btn.close:hover { background: #e74c3c; color: #fff; }
+
+    /* Shell */
+    .app-shell { display: grid; grid-template-columns: 280px 1fr; height: calc(100vh - 40px); overflow: hidden; }
+
+    /* Sidebar */
+    .sidebar { background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; }
+    .sidebar::-webkit-scrollbar { width: 4px; }
+    .sidebar::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 4px; }
+    .sidebar-section { padding: 20px 16px 8px; }
+    .sidebar-section-title { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 10px; }
+    .device-select-wrap { position: relative; }
+    .device-select-wrap svg { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--text-muted); }
+    select { width: 100%; appearance: none; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); padding: 9px 34px 9px 12px; border-radius: var(--radius-sm); font-family: var(--font-body); font-size: 13px; cursor: pointer; transition: border-color var(--transition); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    select:focus { outline: none; border-color: var(--accent); }
+    .vu-wrap { margin-top: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; height: 6px; }
+    .vu-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), #a78bfa); transition: width 40ms linear; border-radius: 6px; }
+    .note-grid { display: grid; grid-template-columns: 1fr 90px; gap: 8px; margin-top: 4px; }
+    .mode-list { display: flex; flex-direction: column; gap: 4px; }
+    .mode-btn { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-sm); border: none; background: transparent; color: var(--text-muted); font-family: var(--font-body); font-size: 13px; font-weight: 500; cursor: pointer; text-align: left; width: 100%; transition: background var(--transition), color var(--transition); }
+    .mode-btn:hover { background: var(--surface-2); color: var(--text); }
+    .mode-btn.active { background: var(--accent-dim); color: var(--accent); }
+    .mode-btn .icon { font-size: 16px; width: 20px; text-align: center; }
+    .start-btn { margin: 16px; margin-top: auto; padding: 13px; border-radius: var(--radius); border: none; cursor: pointer; font-family: var(--font-body); font-size: 14px; font-weight: 600; letter-spacing: 0.01em; transition: all var(--transition); display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .start-btn.idle { background: var(--accent); color: #0f0e0d; box-shadow: 0 0 24px var(--accent-glow); }
+    .start-btn.idle:hover { background: #5eead4; transform: translateY(-1px); }
+    .start-btn.running { background: var(--surface-3); color: var(--miss); border: 1px solid rgba(244,114,182,0.3); }
+    .start-btn.running:hover { background: rgba(244,114,182,0.1); }
+
+    /* Main */
+    .main-content { display: flex; flex-direction: column; overflow: hidden; }
+
+    /* ── Redesigned stats bar ── */
+    .stats-bar {
+      display: flex; align-items: stretch;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      height: 80px; flex-shrink: 0;
+      padding: 0 20px; gap: 0;
+    }
+
+    /* Your voice block */
+    .stat-block {
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 0 20px; position: relative; min-width: 0;
+    }
+    .stat-block + .stat-block::before {
+      content: ''; position: absolute; left: 0;
+      top: 18%; height: 64%; width: 1px;
+      background: var(--border);
+    }
+    .stat-block-label {
+      font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--text-faint); margin-bottom: 5px;
+    }
+    .stat-note-name {
+      font-family: var(--font-mono); font-size: 26px; font-weight: 600;
+      color: var(--accent); line-height: 1;
+    }
+    .stat-note-sub {
+      font-size: 11px; color: var(--text-muted); margin-top: 3px;
+    }
+
+    /* Arrow guidance block — the key new element */
+    .guidance-block {
+      display: flex; flex-direction: column; justify-content: center;
+      align-items: flex-start; padding: 0 24px; min-width: 220px;
+    }
+    .guidance-arrow {
+      font-size: 28px; line-height: 1;
+      transition: all 0.2s ease;
+    }
+    .guidance-text {
+      font-size: 12px; font-weight: 500;
+      margin-top: 4px;
+      transition: color 0.2s;
+    }
+    /* Arrow states */
+    .guidance-block.on-target  .guidance-arrow { color: var(--perfect); }
+    .guidance-block.on-target  .guidance-text  { color: var(--perfect); }
+    .guidance-block.go-higher  .guidance-arrow { color: var(--ok); }
+    .guidance-block.go-higher  .guidance-text  { color: var(--ok); }
+    .guidance-block.go-lower   .guidance-arrow { color: var(--ok); }
+    .guidance-block.go-lower   .guidance-text  { color: var(--ok); }
+    .guidance-block.far-higher .guidance-arrow { color: var(--miss); }
+    .guidance-block.far-higher .guidance-text  { color: var(--miss); }
+    .guidance-block.far-lower  .guidance-arrow { color: var(--miss); }
+    .guidance-block.far-lower  .guidance-text  { color: var(--miss); }
+    .guidance-block.idle-state .guidance-arrow { color: var(--text-faint); }
+    .guidance-block.idle-state .guidance-text  { color: var(--text-faint); }
+
+    /* Fine cents meter — only shown when close */
+    .cents-meter {
+      display: flex; align-items: center; gap: 8px; margin-top: 2px;
+    }
+    .cents-track {
+      width: 100px; height: 6px;
+      background: var(--surface-3);
+      border-radius: 99px; position: relative; overflow: visible;
+    }
+    .cents-fill {
+      position: absolute; top: 0; height: 100%;
+      border-radius: 99px;
+      transition: left 80ms ease, width 80ms ease, background 80ms ease;
+    }
+    .cents-center-tick {
+      position: absolute; left: 50%; top: -3px;
+      width: 2px; height: 12px;
+      background: var(--border); transform: translateX(-50%);
+    }
+    .cents-value {
+      font-family: var(--font-mono); font-size: 12px;
+      color: var(--text-muted); min-width: 44px;
+    }
+
+    /* Target block */
+    .target-block {
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 0 20px; border-left: 1px solid var(--border);
+    }
+    .target-label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 4px; }
+    .target-note-display {
+      font-family: var(--font-mono); font-size: 26px; font-weight: 600;
+      color: var(--text-muted); line-height: 1;
+    }
+    .target-note-display.set { color: var(--accent); opacity: 0.6; }
+    .target-hz { font-size: 11px; color: var(--text-faint); margin-top: 3px; }
+
+    /* Accuracy pill */
+    .accuracy-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; transition: all var(--transition); }
+    .accuracy-pill.perfect { background: rgba(74,222,128,0.15); color: var(--perfect); }
+    .accuracy-pill.good    { background: rgba(250,204,21,0.15);  color: var(--good); }
+    .accuracy-pill.ok      { background: rgba(251,146,60,0.15);  color: var(--ok); }
+    .accuracy-pill.miss    { background: rgba(244,114,182,0.15); color: var(--miss); }
+    .accuracy-pill.idle    { background: var(--surface-3); color: var(--text-faint); }
+
+    .stat-spacer { flex: 1; }
+    .status-text { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; padding-right: 4px; }
+
+    /* Graph */
+    .graph-wrap { flex: 1; position: relative; overflow: hidden; margin: 16px; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--border); }
+    canvas { display: block; width: 100%; height: 100%; border-radius: var(--radius-lg); }
+    .pitch-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; pointer-events: none; transition: opacity 0.4s; }
+    .pitch-overlay.hidden { opacity: 0; }
+    .pitch-overlay-note { font-size: 96px; font-weight: 700; line-height: 1; color: rgba(255,255,255,0.05); letter-spacing: -4px; }
+    .pitch-overlay-sub { font-size: 14px; color: var(--text-faint); margin-top: 4px; }
+    .idle-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; pointer-events: none; transition: opacity 0.3s; }
+    .idle-overlay.hidden { opacity: 0; }
+    .idle-icon { font-size: 48px; opacity: 0.15; }
+    .idle-text { font-size: 14px; color: var(--text-faint); }
+      /* ── Scale Trainer Panel ── */
+    .scale-panel {
+      display: none;
+      flex-direction: column;
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      width: 520px;
+      max-width: calc(100% - 32px);
+      min-height: 0;
+      background: rgba(23,22,20,0.84);
+      backdrop-filter: blur(10px);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px 14px;
+      z-index: 10;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.28);
+      overflow: hidden;
+    }
+    .scale-panel.visible { display: flex; }
+
+    .scale-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .scale-header h2 { font-size: 16px; font-weight: 600; color: var(--text); }
+    .scale-close-btn {
+      background: var(--surface-3); border: none; color: var(--text-muted);
+      width: 32px; height: 32px; border-radius: 8px; cursor: pointer;
+      font-size: 16px; display: flex; align-items: center; justify-content: center;
+      transition: background var(--transition), color var(--transition);
+    }
+    .scale-close-btn:hover { background: var(--surface-2); color: var(--text); }
+
+    /* Config row */
+    .scale-config {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      align-items: end;
+    }
+    .scale-config-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .scale-config-item label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
+    .scale-config-item select { width: auto; }
+
+    /* Note strip */
+    .note-strip {
+      display: flex;
+      gap: 6px;
+      margin: 8px 0 12px;
+      flex-wrap: wrap;
+    }
+    .note-pip {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+      color: var(--text-faint);
+      transition: all 0.2s ease;
+    }
+    .note-pip.active  { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); transform: scale(1.15); }
+    .note-pip.hit     { background: rgba(74,222,128,0.15); border-color: var(--perfect); color: var(--perfect); }
+    .note-pip.missed  { background: rgba(244,114,182,0.12); border-color: var(--miss); color: var(--miss); }
+
+    /* Big current note display */
+    .scale-current {
+      display: grid;
+      grid-template-columns: 1fr 90px;
+      gap: 16px;
+      align-items: center;
+    }
+    .scale-note-big {
+      font-family: var(--font-mono);
+      font-size: 52px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--accent);
+      transition: color 0.2s;
+    }
+    .scale-note-big.hit { color: var(--perfect); }
+    .scale-note-hz { font-size: 14px; color: var(--text-muted); }
+
+    /* Hold progress ring */
+    .hold-ring-wrap {
+      position: relative;
+      width: 80px;
+      height: 80px;
+      justify-self: end;
+    }
+    .hold-ring-wrap svg { transform: rotate(-90deg); }
+    .hold-ring-bg  { fill: none; stroke: var(--surface-3); stroke-width: 5; }
+    .hold-ring-fill{ fill: none; stroke: var(--perfect); stroke-width: 5; stroke-linecap: round;
+                     stroke-dasharray: 220; stroke-dashoffset: 220;
+                     transition: stroke-dashoffset 80ms linear; }
+    .hold-ring-label {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 600; color: var(--text-muted);
+    }
+
+    /* Results */
+    .scale-results {
+      display: none; flex-direction: column; align-items: center;
+      gap: 16px; padding: 20px 0;
+    }
+    .scale-results.visible { display: flex; }
+    .scale-results h3 { font-size: 18px; font-weight: 700; color: var(--text); }
+    .results-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(80px,1fr));
+      gap: 8px; width: 100%;
+    }
+    .result-cell {
+      background: var(--surface-2); border-radius: 8px; padding: 8px;
+      text-align: center; border: 1px solid var(--border);
+    }
+    .result-cell .r-note { font-family: var(--font-mono); font-size: 14px; font-weight: 600; color: var(--text); }
+    .result-cell .r-status { font-size: 10px; margin-top: 2px; }
+    .result-cell.hit   { border-color: var(--perfect); }
+    .result-cell.missed{ border-color: var(--miss); }
+    .result-cell .r-status.hit    { color: var(--perfect); }
+    .result-cell .r-status.missed { color: var(--miss); }
+    .scale-score { font-size: 36px; font-weight: 700; color: var(--accent); }
+    .scale-score-sub { font-size: 13px; color: var(--text-muted); }
+
+    /* Control row */
+    .scale-controls {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-start;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .scale-btn {
+      padding: 10px 24px; border-radius: var(--radius-sm); border: none;
+      font-family: var(--font-body); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all var(--transition);
+    }
+    .scale-btn.primary { background: var(--accent); color: #0f0e0d; }
+    .scale-btn.primary:hover { background: #5eead4; }
+    .scale-btn.secondary { background: var(--surface-3); color: var(--text-muted); border: 1px solid var(--border); }
+    .scale-btn.secondary:hover { background: var(--surface-2); color: var(--text); }
+
+    /* Ref tone toggle */
+    .ref-toggle { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); cursor: pointer; }
+    .ref-toggle input { accent-color: var(--accent); }
+  .scale-degree-box {
+      margin: 8px 0 10px;
+      padding: 10px 12px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .scale-degree-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .scale-degree-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+    }
+    .scale-degree-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .degree-mini-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-3);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .degree-mini-btn:hover {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+    .degree-checks {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .degree-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.02);
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+    .degree-pill input {
+      accent-color: var(--accent);
+    }
+    .degree-note {
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+</style>
+</head>
+<body>
+
+  <div class="titlebar">
+    <div class="titlebar-logo">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      PitchTrainer
+    </div>
+    <div class="titlebar-spacer"></div>
+    <div class="titlebar-controls">
+      <button class="titlebar-btn" id="btnMin">&#8722;</button>
+      <button class="titlebar-btn" id="btnMax">&#9633;</button>
+      <button class="titlebar-btn close" id="btnClose">&#10005;</button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Input Device</div>
+        <div class="device-select-wrap">
+          <select id="deviceSelect"><option>Loading devices...</option></select>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div class="vu-wrap"><div class="vu-bar" id="vuBar"></div></div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Mode</div>
+        <div class="mode-list">
+          <button class="mode-btn active" data-mode="free"><span class="icon">🎙️</span> Free Practice</button>
+          <button class="mode-btn" data-mode="note"><span class="icon">🎯</span> Note Training</button>
+          <button class="mode-btn" data-mode="scale"><span class="icon">🎼</span> Scale Trainer</button>
+          <button class="mode-btn" data-mode="disabled-karaoke"><span class="icon">🎤</span> disabled-karaoke Mode</button>
+        </div>
+      </div>
+      <div class="sidebar-section" id="targetSection" style="display:none">
+        <div class="sidebar-section-title">Target Note</div>
+        <div class="note-grid">
+          <div class="device-select-wrap">
+            <select id="targetNote"><option value="">None — Free Practice</option></select>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <div class="device-select-wrap">
+            <select id="targetOctave">
+              <option value="2">Oct 2</option><option value="3">Oct 3</option>
+              <option value="4" selected>Oct 4</option><option value="5">Oct 5</option><option value="6">Oct 6</option>
+            </select>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+      </div>
+      <button class="start-btn idle" id="startBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Start Listening
+      </button>
+    </aside>
+
+    <div class="main-content">
+
+      <!-- Redesigned stats bar -->
+      <div class="stats-bar">
+
+        <!-- What you're singing -->
+        <div class="stat-block" style="padding-left:8px">
+          <div class="stat-block-label">Your Voice</div>
+          <div class="stat-note-name" id="statNote">—</div>
+          <div class="stat-note-sub" id="statHz">—</div>
+        </div>
+
+        <!-- Direction guidance — the key element -->
+        <div class="guidance-block idle-state" id="guidanceBlock">
+          <div class="guidance-arrow" id="guidanceArrow">•</div>
+          <div class="guidance-text"  id="guidanceText">Start to begin</div>
+          <div class="cents-meter" id="centsMeter" style="display:none">
+            <div class="cents-track">
+              <div class="cents-center-tick"></div>
+              <div class="cents-fill" id="centsFill"></div>
+            </div>
+            <div class="cents-value" id="centsValue">0 ¢</div>
+          </div>
+        </div>
+
+        <!-- Target note reminder -->
+        <div class="target-block" id="targetBlock">
+          <div class="target-label">Target</div>
+          <div class="target-note-display" id="targetDisplay">—</div>
+          <div class="target-hz" id="targetHzDisplay">No target set</div>
+        </div>
+
+        <!-- Accuracy pill -->
+        <div class="stat-block">
+          <div class="stat-block-label">Accuracy</div>
+          <span class="accuracy-pill idle" id="statAccuracy">Idle</span>
+        </div>
+
+        <div class="stat-spacer"></div>
+        <div class="status-text" id="status">Select a device and press Start</div>
+      </div>
+
+      <!-- Graph -->
+      <div class="graph-wrap" id="graphWrap">
+        <canvas id="pitchCanvas"></canvas>
+        <div class="pitch-overlay hidden" id="pitchOverlay">
+          <div class="pitch-overlay-note" id="overlayNote">A4</div>
+          <div class="pitch-overlay-sub"  id="overlayHz">440.0 Hz</div>
+        </div>
+            <!-- Scale Trainer Panel (overlays the graph) -->
+    <div class="scale-panel" id="scalePanel">
+      <div class="scale-header">
+        <h2>🎼 Scale Trainer</h2>
+        <button class="scale-close-btn" id="scaleCloseBtn">✕</button>
+      </div>
+
+      <!-- Config -->
+      <div class="scale-config" id="scaleConfig">
+        <div class="scale-config-item">
+          <label>Root Note</label>
+          <div class="device-select-wrap">
+            <select id="scaleRoot"></select>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+        <div class="scale-config-item">
+          <label>Octave</label>
+          <div class="device-select-wrap">
+            <select id="scaleOctave">
+              <option value="2">Oct 2</option>
+              <option value="3">Oct 3</option>
+              <option value="4" selected>Oct 4</option>
+              <option value="5">Oct 5</option>
+            </select>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+        <div class="scale-config-item">
+          <label>Scale Type</label>
+          <div class="device-select-wrap">
+            <select id="scaleType">
+              <option value="major">Major</option>
+              <option value="minor">Minor</option>
+            </select>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+        <div class="scale-config-item">
+          <label>Direction</label>
+          <div class="device-select-wrap">
+            <select id="scaleDirection">
+              <option value="up">Up ↑</option>
+              <option value="down">Down ↓</option>
+              <option value="updown">Up then Down ↕</option>
+            </select>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+        <div class="scale-config-item" style="justify-content:flex-end;padding-bottom:2px">
+          <label class="ref-toggle">
+            <input type="checkbox" id="scalePlayRef" checked>
+            Play reference tone
+          </label>
+        </div>
+      </div>
+
+      <!-- Note pips strip -->
+      <div class="scale-degree-box">
+        <div class="scale-degree-header">
+          <div class="scale-degree-title">Notes in this scale</div>
+          <div class="scale-degree-actions">
+            <button class="degree-mini-btn" id="degreeSelectAllBtn" type="button">Select all</button>
+            <button class="degree-mini-btn" id="degreeCoreBtn" type="button">Core 1-3-5-8</button>
+            <button class="degree-mini-btn" id="degreeClearBtn" type="button">Clear</button>
+          </div>
+        </div>
+        <div class="degree-checks" id="degreeChecks"></div>
+      </div>
+
+      <div class="note-strip" id="noteStrip"></div>
+
+      <!-- Active session -->
+      <div class="scale-current" id="scaleActive">
+        <div style="text-align:left">
+          <div class="scale-note-big" id="scaleNoteBig">—</div>
+          <div class="scale-note-hz"  id="scaleNoteHz">Press Start Scale to begin</div>
+        </div>
+        <div class="hold-ring-wrap">
+          <svg width="80" height="80" viewBox="0 0 80 80">
+            <circle class="hold-ring-bg"   cx="40" cy="40" r="35"/>
+            <circle class="hold-ring-fill" id="holdRingFill" cx="40" cy="40" r="35"/>
+          </svg>
+          <div class="hold-ring-label" id="holdRingLabel">Hold</div>
+        </div>
+      </div>
+
+      <!-- Results (shown after completion) -->
+      <div class="scale-results" id="scaleResults">
+        <div class="scale-score" id="scaleScore">—</div>
+        <div class="scale-score-sub" id="scaleScoreSub">notes hit</div>
+        <div class="results-grid" id="resultsGrid"></div>
+      </div>
+
+      <!-- Controls -->
+      <div class="scale-controls">
+        <button class="scale-btn primary"    id="scaleStartBtn">▶ Start Scale</button>
+        <button class="scale-btn secondary"  id="scaleSkipBtn"  style="display:none">Skip Note →</button>
+        <button class="scale-btn secondary" id="scaleResetBtn" style="display:none">↺ Reset Scale</button>
+        <button class="scale-btn secondary"  id="scaleRetryBtn" style="display:none">↺ Try Again</button>
+      </div>
+    </div>
+            <div class="scale-panel" id="disabled-karaokePanel" style="display:none; width:560px; max-width:calc(100% - 32px);">
+      <div class="scale-header">
+        <h2>🎤 disabled-karaoke Mode</h2>
+        <button class="scale-close-btn" id="disabled-karaokeCloseBtn">✕</button>
+      </div>
+
+      <div class="scale-config">
+        <div class="scale-config-item">
+          <label>Song</label>
+          <button class="scale-btn secondary" id="disabled-karaokeLoadSongBtn" type="button">Load Song</button>
+        </div>
+
+        <div class="scale-config-item">
+          <label>Pitch Map</label>
+          <button class="scale-btn secondary" id="disabled-karaokeLoadMapBtn" type="button">Load Pitch Map</button>
+        </div>
+
+        <div class="scale-config-item">
+          <label>Vocals</label>
+          <div class="device-select-wrap">
+            <select id="disabled-karaokeVocalMode">
+              <option value="original">Original</option>
+              <option value="reduced">Reduced vocals</option>
+              <option value="mute">Mute track</option>
+            </select>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="scale-degree-box" style="margin-top:6px">
+        <div class="scale-degree-header">
+          <div class="scale-degree-title">Playback</div>
+          <div style="font-size:12px;color:var(--text-muted)" id="disabled-karaokeSongInfo">No song loaded</div>
+        </div>
+
+        <div class="scale-controls" style="margin-top:0">
+          <button class="scale-btn primary" id="disabled-karaokePlayBtn" type="button">▶ Play</button>
+          <button class="scale-btn secondary" id="disabled-karaokePauseBtn" type="button">⏸ Pause</button>
+          <button class="scale-btn secondary" id="disabled-karaokeStopBtn" type="button">⏹ Stop</button>
+        </div>
+
+        <div style="margin-top:10px;font-size:12px;color:var(--text-muted)" id="disabled-karaokeTimeInfo">00:00 / 00:00 — no pitch map loaded</div>
+      </div>
+    </div>
+        <div class="idle-overlay" id="idleOverlay">
+          <div class="idle-icon">🎵</div>
+          <div class="idle-text">Press Start — your pitch will appear here</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+    <script src="audioEngine.js"></script>
+  <script src="pitchGraph.js"></script>
+  <script src="scaleTrainer.js"></script>
+  <script src="disabled-karaokeMode.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
