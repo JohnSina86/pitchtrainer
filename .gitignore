@@ -1,5 +1,5 @@
 .venv/
-dist/
 release/
+dist/
 node_modules/
 *.log
